@@ -23,9 +23,13 @@ import com.alibaba.nacos.sys.env.EnvUtil;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
-import org.apache.catalina.connector.Connector;
-import org.apache.catalina.connector.Request;
-import org.apache.tomcat.util.buf.MessageBytes;
+//import com.bes.enterprise.web.crane.Request;
+import com.bes.enterprise.web.util.buf.MessageBytes;
+import com.bes.enterprise.webtier.connector.Connector;
+import com.bes.enterprise.webtier.connector.Request;
+//import org.apache.catalina.connector.Connector;
+//import org.apache.catalina.connector.Request;
+//import org.apache.tomcat.util.buf.MessageBytes;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -79,8 +83,12 @@ public class ControllerMethodsCache_ITCase {
     private Request buildRequest(String method, String path, Map<String, String> parameters) {
         Connector connector = new Connector();
         connector.setParseBodyMethods("GET,POST,PUT,DELETE,PATCH");
-        Request request = new Request(connector);
-        org.apache.coyote.Request coyoteRequest = new org.apache.coyote.Request();
+//        Request request = new Request(connector);
+//        org.apache.coyote.Request coyoteRequest = new org.apache.coyote.Request();
+        Request request = new Request();
+        request.setConnector(connector);
+
+        com.bes.enterprise.web.crane.Request coyoteRequest = new com.bes.enterprise.web.crane.Request();
         MessageBytes messageBytes = coyoteRequest.requestURI();
         messageBytes.setString(path);
         request.setCoyoteRequest(coyoteRequest);

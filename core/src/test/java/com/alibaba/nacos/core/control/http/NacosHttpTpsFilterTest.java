@@ -25,7 +25,8 @@ import com.alibaba.nacos.plugin.control.ControlManagerCenter;
 import com.alibaba.nacos.plugin.control.tps.TpsControlManager;
 import com.alibaba.nacos.plugin.control.tps.request.TpsCheckRequest;
 import com.alibaba.nacos.plugin.control.tps.response.TpsCheckResponse;
-import org.apache.catalina.core.AsyncContextImpl;
+//import org.apache.catalina.core.AsyncContextImpl;
+import com.bes.enterprise.webtier.core.AsyncContextImpl;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -50,20 +51,20 @@ import static org.mockito.Mockito.when;
 
 @RunWith(MockitoJUnitRunner.class)
 public class NacosHttpTpsFilterTest {
-    
+
     @Mock
     private ControlManagerCenter controlManagerCenter;
-    
+
     @Mock
     private TpsControlManager tpsControlManager;
-    
+
     NacosHttpTpsFilter nacosHttpTpsFilter;
-    
+
     MockedStatic<ControlManagerCenter> controlManagerCenterMockedStatic;
-    
+
     @Mock
     ControllerMethodsCache controllerMethodsCache;
-    
+
     @Before
     public void before() {
         controlManagerCenterMockedStatic = Mockito.mockStatic(ControlManagerCenter.class);
@@ -71,14 +72,14 @@ public class NacosHttpTpsFilterTest {
                 .thenReturn(controlManagerCenter);
         when(controlManagerCenter.getTpsControlManager()).thenReturn(tpsControlManager);
         nacosHttpTpsFilter = new NacosHttpTpsFilter(controllerMethodsCache);
-        
+
     }
-    
+
     @After
     public void after() {
         controlManagerCenterMockedStatic.close();
     }
-    
+
     /**
      * test tps check passed ,response is null.
      */
@@ -89,24 +90,24 @@ public class NacosHttpTpsFilterTest {
             public TpsCheckRequest parse(HttpServletRequest httpServletRequest) {
                 return new TpsCheckRequest();
             }
-            
+
             @Override
             public String getPointName() {
                 return "HealthCheck";
             }
-            
+
             @Override
             public String getName() {
                 return "HealthCheck";
             }
         });
-        
+
         TpsCheckResponse tpsCheckResponse = new TpsCheckResponse(true, 200, "success");
         when(tpsControlManager.check(any(TpsCheckRequest.class))).thenReturn(tpsCheckResponse);
-        
+
         //mock http tps control method
         Method method = HealthCheckRequestHandler.class.getMethod("handle", Request.class, RequestMeta.class);
-    
+
         MockHttpServletRequest httpServletRequest = Mockito.mock(MockHttpServletRequest.class);
         MockHttpServletResponse httpServletResponse = Mockito.mock(MockHttpServletResponse.class);
         MockFilterChain filterChain = Mockito.mock(MockFilterChain.class);
@@ -114,12 +115,12 @@ public class NacosHttpTpsFilterTest {
         Mockito.doNothing().when(filterChain).doFilter(any(ServletRequest.class), any(ServletResponse.class));
         //execute test.
         nacosHttpTpsFilter.doFilter(httpServletRequest, httpServletResponse, filterChain);
-        
+
         //verify
         Mockito.verify(filterChain, Mockito.times(1)).doFilter(httpServletRequest, httpServletResponse);
-        
+
     }
-    
+
     /**
      * test tps check rejected ,response is not null.
      */
@@ -130,24 +131,24 @@ public class NacosHttpTpsFilterTest {
             public TpsCheckRequest parse(HttpServletRequest httpServletRequest) {
                 return new TpsCheckRequest();
             }
-            
+
             @Override
             public String getPointName() {
                 return "HealthCheck";
             }
-            
+
             @Override
             public String getName() {
                 return "HealthCheck";
             }
         });
-        
+
         TpsCheckResponse tpsCheckResponse = new TpsCheckResponse(false, 5031, "rejected");
         when(tpsControlManager.check(any(TpsCheckRequest.class))).thenReturn(tpsCheckResponse);
-        
+
         //mock http tps control method
         Method method = HealthCheckRequestHandler.class.getMethod("handle", Request.class, RequestMeta.class);
-    
+
         MockHttpServletRequest httpServletRequest = Mockito.mock(MockHttpServletRequest.class);
         MockHttpServletResponse httpServletResponse = Mockito.mock(MockHttpServletResponse.class);
         MockFilterChain filterChain = Mockito.mock(MockFilterChain.class);
@@ -156,14 +157,14 @@ public class NacosHttpTpsFilterTest {
         Mockito.when(httpServletRequest.startAsync()).thenReturn(asyncContext);
         //execute test.
         nacosHttpTpsFilter.doFilter(httpServletRequest, httpServletResponse, filterChain);
-        
+
         //verify
         Mockito.verify(filterChain, Mockito.times(0)).doFilter(any(), any());
         Thread.sleep(1100L);
         Mockito.verify(httpServletResponse, Mockito.times(1)).setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
-        
+
     }
-    
+
     /**
      * test tps check exception ,return null skip.
      */
@@ -174,33 +175,33 @@ public class NacosHttpTpsFilterTest {
             public TpsCheckRequest parse(HttpServletRequest httpServletRequest) {
                 return new TpsCheckRequest();
             }
-            
+
             @Override
             public String getPointName() {
                 return "HealthCheck";
             }
-            
+
             @Override
             public String getName() {
                 return "HealthCheck";
             }
         });
-        
+
         when(tpsControlManager.check(any(TpsCheckRequest.class))).thenThrow(new RuntimeException("324565"));
-        
+
         //mock http tps control method
         Method method = HealthCheckRequestHandler.class.getMethod("handle", Request.class, RequestMeta.class);
-        
+
         HttpServletRequest httpServletRequest = Mockito.mock(HttpServletRequest.class);
         HttpServletResponse httpServletResponse = Mockito.mock(HttpServletResponse.class);
         MockFilterChain filterChain = Mockito.mock(MockFilterChain.class);
-        
+
         when(controllerMethodsCache.getMethod(eq(httpServletRequest))).thenReturn(method);
         //execute test.
         nacosHttpTpsFilter.doFilter(httpServletRequest, httpServletResponse, filterChain);
-        
+
         //verify
         Mockito.verify(filterChain, Mockito.times(1)).doFilter(httpServletRequest, httpServletResponse);
-        
+
     }
 }
